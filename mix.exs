@@ -68,7 +68,7 @@ defmodule ExSepa.MixProject do
       # An Elixir library for building XML
       # https://hexdocs.pm/xml_builder/
       # https://github.com/joshnuss/xml_builder
-      {:xml_builder, "~> 2.3"}
+      {:xml_builder, "~> 2.4"}
     ]
   end
 end
