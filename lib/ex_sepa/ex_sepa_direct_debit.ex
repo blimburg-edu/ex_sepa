@@ -273,12 +273,12 @@ defmodule ExSepa.DirectDebit do
         xml
 
       {:error, [{:exception, {:error, message}}, _stack, _received]} ->
-        raise ExSepa.XmlError, message: to_string(message)
+        raise ExSepa.DirectDebitXmlError, message: to_string(message)
     end
   end
 end
 
-defmodule ExSepa.XmlError do
+defmodule ExSepa.DirectDebitXmlError do
   @moduledoc false
   defexception [:message]
 end

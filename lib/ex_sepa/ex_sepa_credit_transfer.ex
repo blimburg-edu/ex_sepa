@@ -174,6 +174,7 @@ defmodule ExSepa.CreditTransfer do
     * `:amount` - The Amount of the Credit Transfer in Euro.
     * `:creditor_name` - The Name of the Beneficiary (maximum length of 70 characters).
     * `:creditor_iban` - The IBAN of the account of the Beneficiary.
+    * `:creditor_bic` - OPTIONAL: The BIC of the account of the Beneficiary.
     * `:creditor_address` - OPTIONAL: The address of the Beneficiary. Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
     * `:remittance_information` - OPTIONAL: The Remittance information sent by the Creditor to the Debtor in the Collection (maximum length of 140 characters).
   """
@@ -268,12 +269,12 @@ defmodule ExSepa.CreditTransfer do
         xml
 
       {:error, [{:exception, {:error, message}}, _stack, _received]} ->
-        raise ExSepa.XmlError, message: to_string(message)
+        raise ExSepa.CreditTransferXmlError, message: to_string(message)
     end
   end
 end
 
-defmodule ExSepa.XmlError do
+defmodule ExSepa.CreditTransferXmlError do
   @moduledoc false
   defexception [:message]
 end
