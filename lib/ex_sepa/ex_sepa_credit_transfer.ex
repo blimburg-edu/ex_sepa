@@ -13,7 +13,7 @@ defmodule ExSepa.CreditTransfer do
 
       # 2) Add at least one payment information.
       direct_debit =
-        ExSepa.DirectDebit.add_payment_information(
+        ExSepa.DirectDebit.add_payment_information_debtor(
           direct_debit,
           %{payment_id: "Payment-ID-0001",
           due_date: Date.utc_today() |> Date.add(5),
@@ -42,7 +42,7 @@ defmodule ExSepa.CreditTransfer do
       # Use the pipe operator
       ExSepa.DirectDebit.new(%{msg_id: "Msg-ID-002",
         initiating_party_name: "Initiating Party"})
-        |> ExSepa.DirectDebit.add_payment_information(
+        |> ExSepa.DirectDebit.add_payment_information_debtor(
           %{payment_id: "Payment-ID-0002",
             due_date: Date.utc_today() |> Date.add(5),
             creditor_id: "DE00ZZZ00099999999",
@@ -64,7 +64,7 @@ defmodule ExSepa.CreditTransfer do
       # With debtor address
       ExSepa.DirectDebit.new(%{msg_id: "Msg-ID-003",
         initiating_party_name: "Initiating Party"})
-        |> ExSepa.DirectDebit.add_payment_information(
+        |> ExSepa.DirectDebit.add_payment_information_debtor(
           %{payment_id: "Payment-ID-0003",
             due_date: Date.utc_today() |> Date.add(5),
             creditor_id: "DE00ZZZ00099999999",
@@ -88,9 +88,9 @@ defmodule ExSepa.CreditTransfer do
   @typedoc false
   @type t :: %__MODULE__{
           group_header: ExSepa.GroupHeader.t(),
-          payment_information: list(ExSepa.PaymentInformation.t()) | nil
+          payment_information_debtor: list(ExSepa.PaymentInformationDebtor.t()) | nil
         }
-  defstruct [:group_header, :payment_information]
+  defstruct [:group_header, :payment_information_debtor]
 
   @doc """
   Creates a new Credit Transfer with a `Unique Message Id` and `Initiating Party Name`.
@@ -124,7 +124,7 @@ defmodule ExSepa.CreditTransfer do
     * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL"). The default is 'one-off'.
     * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   """
-  @spec add_payment_information(ExSepa.CreditTransfer.t(), %{
+  @spec add_payment_information_debtor(ExSepa.CreditTransfer.t(), %{
           :debtor_iban => String.t(),
           :debtor_id => String.t(),
           :debtor_name => String.t(),
@@ -132,36 +132,36 @@ defmodule ExSepa.CreditTransfer do
           :payment_id => String.t(),
           optional(atom()) => any()
         }) :: ExSepa.CreditTransfer.t()
-  def add_payment_information(
+  def add_payment_information_debtor(
         %ExSepa.CreditTransfer{} = initiation,
-        payment_information
+        payment_information_debtor
       )
-      when is_map(payment_information) do
-    case ExSepa.PaymentInformation.new(payment_information) do
-      {:ok, ok_payment_information} ->
-        if initiation.payment_information == nil do
-          %__MODULE__{initiation | payment_information: [ok_payment_information]}
+      when is_map(payment_information_debtor) do
+    case ExSepa.PaymentInformationDebtor.new(payment_information_debtor) do
+      {:ok, ok_payment_information_debtor} ->
+        if initiation.payment_information_debtor == nil do
+          %__MODULE__{initiation | payment_information_debtor: [ok_payment_information_debtor]}
         else
           case Enum.filter(
-                 initiation.payment_information,
-                 &(&1.payment_id == ok_payment_information.payment_id)
+                 initiation.payment_information_debtor,
+                 &(&1.payment_id == ok_payment_information_debtor.payment_id)
                ) do
             [] ->
               %__MODULE__{
                 initiation
-                | payment_information: [
-                    ok_payment_information | initiation.payment_information
+                | payment_information_debtor: [
+                    ok_payment_information_debtor | initiation.payment_information_debtor
                   ]
               }
 
             _ ->
-              raise ExSepa.PaymentInformationError,
-                message: "payment_id: #{ok_payment_information.payment_id} already exists"
+              raise ExSepa.PaymentInformationDebtorError,
+                message: "payment_id: #{ok_payment_information_debtor.payment_id} already exists"
           end
         end
 
       {:error, e} ->
-        raise ExSepa.PaymentInformationError, message: e
+        raise ExSepa.PaymentInformationDebtorError, message: e
     end
   end
 
@@ -195,12 +195,12 @@ defmodule ExSepa.CreditTransfer do
         transaction_information
       )
       when is_binary(payment_id) and is_map(transaction_information) do
-    if initiation.payment_information == nil do
+    if initiation.payment_information_debtor == nil do
       raise ExSepa.TransactionInformationError,
         message:
-          "There is no payment information yet. Please create one using the add_payment_information command."
+          "There is no payment information_debtor yet. Please create one using the add_payment_information_debtor command."
     else
-      case Enum.filter(initiation.payment_information, &(&1.payment_id == payment_id)) do
+      case Enum.filter(initiation.payment_information_debtor, &(&1.payment_id == payment_id)) do
         [] ->
           raise ExSepa.TransactionInformationError,
             message: "payment_id: #{payment_id} does not exists in payment information"
@@ -210,9 +210,9 @@ defmodule ExSepa.CreditTransfer do
             {:ok, ok_transaction_information} ->
               %__MODULE__{
                 initiation
-                | payment_information:
-                    do_find_payment_information(
-                      initiation.payment_information,
+                | payment_information_debtor:
+                    do_find_payment_information_debtor(
+                      initiation.payment_information_debtor,
                       payment_id,
                       ok_transaction_information
                     )
@@ -225,18 +225,18 @@ defmodule ExSepa.CreditTransfer do
     end
   end
 
-  defp do_find_payment_information(list, pmtInfId, txinf, acc \\ [])
-  defp do_find_payment_information([], _pmtInfId, _txinf, acc), do: acc
+  defp do_find_payment_information_debtor(list, pmtInfId, txinf, acc \\ [])
+  defp do_find_payment_information_debtor([], _pmtInfId, _txinf, acc), do: acc
 
-  defp do_find_payment_information(
-         [%ExSepa.PaymentInformation{} = first | rest],
+  defp do_find_payment_information_debtor(
+         [%ExSepa.PaymentInformationDebtor{} = first | rest],
          pmtInfId,
          txinf,
          acc
        ) do
-    do_find_payment_information(rest, pmtInfId, txinf, [
+    do_find_payment_information_debtor(rest, pmtInfId, txinf, [
       if first.payment_id == pmtInfId do
-        %ExSepa.PaymentInformation{
+        %ExSepa.PaymentInformationDebtor{
           first
           | transaction_information:
               if(first.transaction_information == nil,

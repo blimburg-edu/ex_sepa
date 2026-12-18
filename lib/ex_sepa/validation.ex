@@ -202,6 +202,14 @@ defmodule ExSepa.Validation do
     end
   end
 
+  @spec exec_date(Date.t()) :: :ok | {:error, String.t()}
+  def exec_date(%Date{} = date) do
+    case Date.compare(Date.utc_today(), date) do
+      :lt -> :ok
+      _ -> {:error, "The execution date must be in the future."}
+    end
+  end
+
   @spec date(Date.t()) :: :ok | {:error, String.t()}
   def date(%Date{} = date) do
     case Date.compare(date, Date.utc_today()) do
