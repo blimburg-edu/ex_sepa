@@ -21,7 +21,7 @@ defmodule ExSepa.PaymentInformationDebtor do
           debtor_iban: String.t(),
           debtor_bic: String.t(),
           sequence_type: sequence_type3_code_atom(),
-          transaction_information: list(ExSepa.TransactionInformation.t()) | nil
+          credit_transfer_transaction_information: list(ExSepa.CreditTransferTransactionInformation.t()) | nil
         }
 
   defstruct [
@@ -33,7 +33,7 @@ defmodule ExSepa.PaymentInformationDebtor do
     :debtor_iban,
     debtor_bic: "",
     sequence_type: :OneOff,
-    transaction_information: []
+    credit_transfer_transaction_information: []
   ]
 
   @doc false
@@ -85,7 +85,7 @@ defmodule ExSepa.PaymentInformationDebtor do
          debtor_iban: debtor_iban,
          debtor_bic: optional_data.debtor_bic,
          sequence_type: optional_data.sequence_type,
-         transaction_information: optional_data.transaction_information,
+         credit_transfer_transaction_information: optional_data.credit_transfer_transaction_information,
          debtor_address: optional_data.debtor_address
        }}
     end
@@ -129,7 +129,7 @@ defmodule ExSepa.PaymentInformationDebtor do
   defp get_optional_data(payment_information_debtor) do
     with {:ok, debtor_bic} <- get_debtor_bic(payment_information_debtor),
          {:ok, sequence_type} <- get_sequence_type(payment_information_debtor),
-         {:ok, transaction_information} <- get_transaction_information(payment_information_debtor),
+         {:ok, credit_transfer_transaction_information} <- get_credit_transfer_transaction_information(payment_information_debtor),
          {:ok, debtor_address} <-
            ExSepa.Address.get_address(payment_information_debtor, :debtor_address),
          :ok <- Validation.bic(debtor_bic) do
@@ -137,7 +137,7 @@ defmodule ExSepa.PaymentInformationDebtor do
        %{
          debtor_bic: debtor_bic,
          sequence_type: sequence_type,
-         transaction_information: transaction_information,
+         credit_transfer_transaction_information: credit_transfer_transaction_information,
          debtor_address: debtor_address
        }}
     end
@@ -170,10 +170,10 @@ defmodule ExSepa.PaymentInformationDebtor do
     end
   end
 
-  defp get_transaction_information(payment_information_debtor) do
-    case Map.fetch(payment_information_debtor, :transaction_information) do
-      {:ok, transaction_information} when is_list(transaction_information) ->
-        {:ok, transaction_information}
+  defp get_credit_transfer_transaction_information(payment_information_debtor) do
+    case Map.fetch(payment_information_debtor, :credit_transfer_transaction_information) do
+      {:ok, credit_transfer_transaction_information} when is_list(credit_transfer_transaction_information) ->
+        {:ok, credit_transfer_transaction_information}
 
       :error ->
         {:ok, []}

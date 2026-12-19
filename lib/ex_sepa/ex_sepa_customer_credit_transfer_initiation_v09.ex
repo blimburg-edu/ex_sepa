@@ -31,12 +31,12 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
   defp do_to_xml(
          {[%ExSepa.PaymentInformationDebtor{} = first | rest], number_of_transactions, control_sum}
        ) do
-    if first.transaction_information != [] do
-      count = length(first.transaction_information)
+    if first.credit_transfer_transaction_information != [] do
+      count = length(first.credit_transfer_transaction_information)
 
       sum =
         Float.round(
-          Enum.reduce(first.transaction_information, 0, fn %ExSepa.TransactionInformation{} = v,
+          Enum.reduce(first.credit_transfer_transaction_information, 0, fn %ExSepa.CreditTransferTransactionInformation{} = v,
                                                            acc ->
             v.amount + acc
           end) * 1.0,
@@ -179,53 +179,53 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
           ])
         ])
       ]),
-      to_xml_transaction_information(payment_information_debtor.transaction_information)
+      to_xml_transaction_information(payment_information_debtor.credit_transfer_transaction_information)
     ])
   end
 
   @doc false
-  @spec to_xml_transaction_information([ExSepa.TransactionInformation.t()]) :: list()
+  @spec to_xml_transaction_information([ExSepa.CreditTransferTransactionInformation.t()]) :: list()
   def to_xml_transaction_information([]), do: []
 
-  def to_xml_transaction_information([%ExSepa.TransactionInformation{} = first | rest]) do
+  def to_xml_transaction_information([%ExSepa.CreditTransferTransactionInformation{} = first | rest]) do
     [do_to_xml_transaction_information(first) | to_xml_transaction_information(rest)]
   end
 
   defp do_to_xml_transaction_information(
-         %ExSepa.TransactionInformation{} = transaction_information
+         %ExSepa.CreditTransferTransactionInformation{} = credit_transfer_transaction_information
        ) do
     element(:CdtTrfTxInf, nil, [
       element(:PmtId, nil, [
         element(
           :EndToEndId,
           nil,
-          if transaction_information.end_to_end_id |> String.trim() == "" do
+          if credit_transfer_transaction_information.end_to_end_id |> String.trim() == "" do
             "NOTPROVDED"
           else
-            transaction_information.end_to_end_id |> String.trim()
+            credit_transfer_transaction_information.end_to_end_id |> String.trim()
           end
         )
       ]),
-      element(:InstdAmt, %{Ccy: "EUR"}, transaction_information.amount),
+      element(:InstdAmt, %{Ccy: "EUR"}, credit_transfer_transaction_information.amount),
 
 
-      if  transaction_information.debtor_bic != nil do
-        element(:CdtrAgt, nil, transaction_information.debtor_bic |> String.trim())
+      if  credit_transfer_transaction_information.creditor_bic != nil do
+        element(:CdtrAgt, nil, credit_transfer_transaction_information.creditor_bic |> String.trim())
       end,
 
       element(:Cdtr, nil, [
-        element(:Nm, nil, transaction_information.debtor_name),
-        if transaction_information.debtor_address != nil do
-          to_xml_address(transaction_information.debtor_address)
+        element(:Nm, nil, credit_transfer_transaction_information.creditor_name),
+        if credit_transfer_transaction_information.creditor_address != nil do
+          to_xml_address(credit_transfer_transaction_information.creditor_address)
         end
       ]),
       element(:CdtrAcct, nil, [
         element(:Id, nil, [
-          element(:IBAN, nil, transaction_information.debtor_iban)
+          element(:IBAN, nil, credit_transfer_transaction_information.creditor_iban)
         ])
       ]),
       element(:RmtInf, nil, [
-        element(:Ustrd, nil, transaction_information.remittance_information)
+        element(:Ustrd, nil, credit_transfer_transaction_information.remittance_information)
       ])
     ])
   end

@@ -23,7 +23,7 @@ defmodule ExSepa.CreditTransfer do
 
       # 3) Add at least one transaction information to each payment information.
       direct_debit =
-        ExSepa.DirectDebit.add_transaction_information(
+        ExSepa.DirectDebit.add_credit_transfer_transaction_information(
           direct_debit,
           "Payment-ID-0001",
           %{end_to_end_id: "EndToEndId-0001",
@@ -48,7 +48,7 @@ defmodule ExSepa.CreditTransfer do
             creditor_id: "DE00ZZZ00099999999",
             creditor_name: "Creditor Name",
             creditor_iban: "DE87200500001234567890"})
-        |> ExSepa.DirectDebit.add_transaction_information(
+        |> ExSepa.DirectDebit.add_credit_transfer_transaction_information(
           "Payment-ID-0002",
           %{end_to_end_id: "EndToEndId-0002",
             amount: 100.01,
@@ -70,7 +70,7 @@ defmodule ExSepa.CreditTransfer do
             creditor_id: "DE00ZZZ00099999999",
             creditor_name: "Creditor Name",
             creditor_iban: "DE87200500001234567890"})
-        |> ExSepa.DirectDebit.add_transaction_information(
+        |> ExSepa.DirectDebit.add_credit_transfer_transaction_information(
           "Payment-ID-0003",
           %{end_to_end_id: "EndToEndId-0003",
             amount: 100.01,
@@ -166,7 +166,7 @@ defmodule ExSepa.CreditTransfer do
   end
 
   @doc """
-  Add Transaction Information: Provides information on the individual transaction included in the message.
+  Add Credit Transfer Transaction Information: Provides information on the individual transaction included in the message.
 
   The map has the following keys:
 
@@ -178,7 +178,7 @@ defmodule ExSepa.CreditTransfer do
     * `:creditor_address` - OPTIONAL: The address of the Beneficiary. Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
     * `:remittance_information` - OPTIONAL: The Remittance information sent by the Creditor to the Debtor in the Collection (maximum length of 140 characters).
   """
-  @spec add_transaction_information(
+  @spec add_credit_transfer_transaction_information(
           ExSepa.CreditTransfer.t(),
           String.t(),
           %{
@@ -189,37 +189,37 @@ defmodule ExSepa.CreditTransfer do
             optional(atom()) => any()
           }
         ) :: ExSepa.CreditTransfer.t()
-  def add_transaction_information(
+  def add_credit_transfer_transaction_information(
         %ExSepa.CreditTransfer{} = initiation,
         payment_id,
-        transaction_information
+        credit_transfer_transaction_information
       )
-      when is_binary(payment_id) and is_map(transaction_information) do
+      when is_binary(payment_id) and is_map(credit_transfer_transaction_information) do
     if initiation.payment_information_debtor == nil do
-      raise ExSepa.TransactionInformationError,
+      raise ExSepa.CreditTransferTransactionInformationError,
         message:
           "There is no payment information_debtor yet. Please create one using the add_payment_information_debtor command."
     else
       case Enum.filter(initiation.payment_information_debtor, &(&1.payment_id == payment_id)) do
         [] ->
-          raise ExSepa.TransactionInformationError,
+          raise ExSepa.CreditTransferTransactionInformationError,
             message: "payment_id: #{payment_id} does not exists in payment information"
 
         _ ->
-          case ExSepa.TransactionInformation.new(transaction_information) do
-            {:ok, ok_transaction_information} ->
+          case ExSepa.CreditTransferTransactionInformation.new(credit_transfer_transaction_information) do
+            {:ok, ok_credit_transfer_transaction_information} ->
               %__MODULE__{
                 initiation
                 | payment_information_debtor:
                     do_find_payment_information_debtor(
                       initiation.payment_information_debtor,
                       payment_id,
-                      ok_transaction_information
+                      ok_credit_transfer_transaction_information
                     )
               }
 
             {:error, e} ->
-              raise ExSepa.TransactionInformationError, message: e
+              raise ExSepa.CreditTransferTransactionInformationError, message: e
           end
       end
     end
@@ -238,10 +238,10 @@ defmodule ExSepa.CreditTransfer do
       if first.payment_id == pmtInfId do
         %ExSepa.PaymentInformationDebtor{
           first
-          | transaction_information:
-              if(first.transaction_information == nil,
+          | credit_transfer_transaction_information:
+              if(first.credit_transfer_transaction_information == nil,
                 do: [txinf],
-                else: [txinf | first.transaction_information]
+                else: [txinf | first.credit_transfer_transaction_information]
               )
         }
       else
