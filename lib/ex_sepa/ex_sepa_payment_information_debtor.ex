@@ -20,6 +20,10 @@ defmodule ExSepa.PaymentInformationDebtor do
           debtor_address: ExSepa.Address.t() | nil,
           debtor_iban: String.t(),
           debtor_bic: String.t(),
+          debtor_address: ExSepa.Address.t() | nil,
+          ultimate_debtor_name: String.t(),
+          batch_booking: boolean(),
+          instant_payment: boolean(),
           sequence_type: sequence_type3_code_atom(),
           credit_transfer_transaction_information: list(ExSepa.CreditTransferTransactionInformation.t()) | nil
         }
@@ -31,6 +35,9 @@ defmodule ExSepa.PaymentInformationDebtor do
     :debtor_name,
     :debtor_address,
     :debtor_iban,
+    :ultimate_debtor_name,
+    :batch_booking,
+    :instant_payment,
     debtor_bic: "",
     sequence_type: :OneOff,
     credit_transfer_transaction_information: []
@@ -48,6 +55,9 @@ defmodule ExSepa.PaymentInformationDebtor do
   #   * `:debtor_name` - The Name of the Debtor (maximum length of 70 characters).
   #   * `:debtor_iban` - The account number (IBAN) of the Debtor.
   #   * `:debtor_bic` - OPTIONAL: BIC code of the Debtor PSP.
+  #   * `:ultimate_debtor_name` - OPTIONAL: The name of the ultimate debtor (maximum length of 70 characters).
+  #   * `:batch_booking` - OPTIONAL: If present and contains ‘true’, batch booking is requested. If present and contains ‘false’, booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
+  #   * `:instant_payment` - OPTIONAL: If present and contains ‘true’, instant payment is requested. If present and contains ‘false’, or if the element is not present, regular payment will be used.
   #   * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL").
   #   * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   # """
@@ -84,6 +94,9 @@ defmodule ExSepa.PaymentInformationDebtor do
          debtor_name: new_debtor_name,
          debtor_iban: debtor_iban,
          debtor_bic: optional_data.debtor_bic,
+         ultimate_debtor_name: optional_data.ultimate_debtor_name,
+         batch_booking: optional_data.batch_booking,
+         instant_payment: optional_data.instant_payment,
          sequence_type: optional_data.sequence_type,
          credit_transfer_transaction_information: optional_data.credit_transfer_transaction_information,
          debtor_address: optional_data.debtor_address
@@ -128,6 +141,9 @@ defmodule ExSepa.PaymentInformationDebtor do
 
   defp get_optional_data(payment_information_debtor) do
     with {:ok, debtor_bic} <- get_debtor_bic(payment_information_debtor),
+         {:ok, ultimate_debtor_name} <- get_ultimate_debtor_name(payment_information_debtor),
+         {:ok, batch_booking} <- get_batch_booking(payment_information_debtor),
+          {:ok, instant_payment} <- get_instant_payment(payment_information_debtor),
          {:ok, sequence_type} <- get_sequence_type(payment_information_debtor),
          {:ok, credit_transfer_transaction_information} <- get_credit_transfer_transaction_information(payment_information_debtor),
          {:ok, debtor_address} <-
@@ -136,6 +152,9 @@ defmodule ExSepa.PaymentInformationDebtor do
       {:ok,
        %{
          debtor_bic: debtor_bic,
+         ultimate_debtor_name: ultimate_debtor_name,
+         batch_booking: batch_booking,
+         instant_payment: instant_payment,
          sequence_type: sequence_type,
          credit_transfer_transaction_information: credit_transfer_transaction_information,
          debtor_address: debtor_address
@@ -150,6 +169,45 @@ defmodule ExSepa.PaymentInformationDebtor do
 
       {:ok, debtor_bic} ->
         Validation.text([{:debtor_bic, debtor_bic}], "Parameters must be strings.")
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_ultimate_debtor_name(payment_information_debtor) do
+    case Map.fetch(payment_information_debtor, :ultimate_debtor_name) do
+      {:ok, ultimate_debtor_name} when is_binary(ultimate_debtor_name) ->
+        {:ok, ultimate_debtor_name}
+
+      {:ok, ultimate_debtor_name} ->
+        Validation.text([{:ultimate_debtor_name, ultimate_debtor_name}], "Parameters must be strings.")
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_batch_booking(payment_information_debtor) do
+    case Map.fetch(payment_information_debtor, :batch_booking) do
+      {:ok, batch_booking} when is_boolean(batch_booking) ->
+        {:ok, batch_booking}
+
+      {:ok, _batch_booking} ->
+        {:error, "Parameter batch_booking must be a boolean"}
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_instant_payment(payment_information_debtor) do
+    case Map.fetch(payment_information_debtor, :instant_payment) do
+      {:ok, instant_payment} when is_boolean(instant_payment) ->
+        {:ok, instant_payment}
+
+      {:ok, _instant_payment} ->
+        {:error, "Parameter instant_payment must be a boolean"}
 
       :error ->
         {:ok, ""}

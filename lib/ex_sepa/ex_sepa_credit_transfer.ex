@@ -121,6 +121,9 @@ defmodule ExSepa.CreditTransfer do
     * `:debtor_name` - The Name of the debtor (maximum length of 70 characters).
     * `:debtor_iban` - The account number (IBAN) of the debtor.
     * `:debtor_bic` - OPTIONAL: BIC code of the debtor PSP.
+    * `:ultimate_debtor_name` - OPTIONAL: The name of the ultimate debtor (maximum length of 70 characters).
+    * `:batch_booking` - OPTIONAL: If present and contains ‘true’, batch booking is requested. If present and contains ‘false’, booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
+    * `:instant_payment` - OPTIONAL: If present and contains ‘true’, instant payment is requested. If present and contains ‘false’, or if the element is not present, regular payment will be used.
     * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL"). The default is 'one-off'.
     * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   """
@@ -176,6 +179,9 @@ defmodule ExSepa.CreditTransfer do
     * `:creditor_iban` - The IBAN of the account of the Beneficiary.
     * `:creditor_bic` - OPTIONAL: The BIC of the account of the Beneficiary.
     * `:creditor_address` - OPTIONAL: The address of the Beneficiary. Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
+    * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
+    * `:purpose` - OPTIONAL: Underlying reason for the payment transaction, as published in an external purpose code list. Usage: Purpose is used by the end-customers, that is initiating party, (ultimate) debtor, (ultimate) creditor to provide information concerning the nature of the payment. Purpose is a content element, which is not used for processing by any of the agents involved in the payment chain.
+    * `:ultimate_creditor_name` - OPTIONAL: The Name of the ultimate party that owes an amount of money to the (ultimate) creditor.  (maximum length of 70 characters).
     * `:remittance_information` - OPTIONAL: The Remittance information sent by the Creditor to the Debtor in the Collection (maximum length of 140 characters).
   """
   @spec add_credit_transfer_transaction_information(
