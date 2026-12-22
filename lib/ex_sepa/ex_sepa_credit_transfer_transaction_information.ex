@@ -19,6 +19,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
           creditor_address: ExSepa.Address.t() | nil,
           creditor_iban: String.t(),
           creditor_bic: String.t(),
+          category_purpose: String.t(),
+          purpose: String.t(),
+          ultimate_creditor_name: String.t(),
           remittance_information: String.t()
         }
   defstruct [
@@ -27,6 +30,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
     :creditor_name,
     :creditor_address,
     :creditor_iban,
+    :category_purpose,
+    :purpose,
+    :ultimate_creditor_name,
     creditor_bic: "",
     remittance_information: ""
   ]
@@ -43,6 +49,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
   #   * `:creditor_iban` - The IBAN of the account of the Beneficiary.
   #   * `:creditor_bic` - OPTIONAL: The BIC code of the Beneficiary PSP.
   #   * `:creditor_address` - OPTIONAL: The address of the Beneficiary. Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
+  #   * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
+  #   * `:purpose` - OPTIONAL: Underlying reason for the payment transaction, as published in an external purpose code list. Usage: Purpose is used by the end-customers, that is initiating party, (ultimate) debtor, (ultimate) creditor to provide information concerning the nature of the payment. Purpose is a content element, which is not used for processing by any of the agents involved in the payment chain.
+  #   * `:ultimate_creditor_name` - OPTIONAL: The Name of the ultimate party that owes an amount of money to the (ultimate) creditor.  (maximum length of 70 characters).
   #   * `:remittance_information` - OPTIONAL: The Remittance Information sent by the Originator to the Beneficiary in the Credit Transfer Instruction. (maximum length of 140 characters).
   # """
   @spec new(%{
@@ -80,6 +89,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
          creditor_name: new_creditor_name,
          creditor_iban: creditor_iban,
          creditor_bic: optional_data.creditor_bic,
+         category_purpose: optional_data.category_purpose,
+         purpose: optional_data.purpose,
+         ultimate_creditor_name: optional_data.ultimate_creditor_name,
          remittance_information: optional_data.remittance_information,
          creditor_address: optional_data.creditor_address
        }}
@@ -121,6 +133,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
 
   defp get_optional_data(credit_transfer_transaction_information) do
     with {:ok, creditor_bic} <- get_creditor_bic(credit_transfer_transaction_information),
+         {:ok, category_purpose} <- get_category_purpose(credit_transfer_transaction_information),
+         {:ok, purpose} <- get_purpose(credit_transfer_transaction_information),
+         {:ok, ultimate_creditor_name} <- get_ultimate_creditor_name(credit_transfer_transaction_information),
          {:ok, remittance_information} <- get_remittance_information(credit_transfer_transaction_information),
          {:ok, creditor_address} <-
            ExSepa.Address.get_address(credit_transfer_transaction_information, :creditor_address),
@@ -130,6 +145,9 @@ defmodule ExSepa.CreditTransferTransactionInformation do
       {:ok,
        %{
          creditor_bic: creditor_bic,
+         category_purpose: category_purpose,
+         purpose: purpose,
+         ultimate_creditor_name: ultimate_creditor_name,
          remittance_information: new_remittance_information,
          creditor_address: creditor_address
        }}
@@ -143,6 +161,45 @@ defmodule ExSepa.CreditTransferTransactionInformation do
 
       {:ok, creditor_bic} ->
         Validation.text([{:creditor_bic, creditor_bic}], "Parameters must be strings.")
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_category_purpose(credit_transfer_transaction_information) do
+    case Map.fetch(credit_transfer_transaction_information, :category_purpose) do
+      {:ok, category_purpose} when is_binary(category_purpose) ->
+        {:ok, category_purpose}
+
+      {:ok, category_purpose} ->
+        Validation.text([{:category_purpose, category_purpose}], "Parameter must be string.")
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_purpose(credit_transfer_transaction_information) do
+    case Map.fetch(credit_transfer_transaction_information, :purpose) do
+      {:ok, purpose} when is_binary(purpose) ->
+        {:ok, purpose}
+
+      {:ok, purpose} ->
+        Validation.text([{:purpose, purpose}], "Parameter must be string.")
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_ultimate_creditor_name(credit_transfer_transaction_information) do
+    case Map.fetch(credit_transfer_transaction_information, :ultimate_creditor_name) do
+      {:ok, ultimate_creditor_name} when is_binary(ultimate_creditor_name) ->
+        {:ok, ultimate_creditor_name}
+
+      {:ok, ultimate_creditor_name} ->
+        Validation.text([{:ultimate_creditor_name, ultimate_creditor_name}], "Parameter must be string.")
 
       :error ->
         {:ok, ""}
