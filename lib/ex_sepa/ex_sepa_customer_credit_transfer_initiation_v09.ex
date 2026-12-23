@@ -29,17 +29,21 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
     do: {[], number_of_transactions, control_sum}
 
   defp do_to_xml(
-         {[%ExSepa.PaymentInformationDebtor{} = first | rest], number_of_transactions, control_sum}
+         {[%ExSepa.PaymentInformationDebtor{} = first | rest], number_of_transactions,
+          control_sum}
        ) do
     if first.credit_transfer_transaction_information != [] do
       count = length(first.credit_transfer_transaction_information)
 
       sum =
         Float.round(
-          Enum.reduce(first.credit_transfer_transaction_information, 0, fn %ExSepa.CreditTransferTransactionInformation{} = v,
-                                                           acc ->
-            v.amount + acc
-          end) * 1.0,
+          Enum.reduce(
+            first.credit_transfer_transaction_information,
+            0,
+            fn %ExSepa.CreditTransferTransactionInformation{} = v, acc ->
+              v.amount + acc
+            end
+          ) * 1.0,
           2
         )
 
@@ -107,27 +111,25 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
       element(:PmtMtd, nil, "DD"),
       # SG: OPTIONAL! TYPE = BatchBookingIndicator -> If present and contains "true", batch booking is requested. If present and contains "false", booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
       # element(:BtchBookg, nil, btchBookg)
+      if payment_information_debtor.batch_booking != nil do
+        element(:BtchBookg, nil, payment_information_debtor.batch_booking)
+      end,
       element(:NbOfTxs, nil, number_of_transactions),
       element(:CtrlSum, nil, control_sum),
       element(:PmtTpInf, nil, [
         element(:SvcLvl, nil, [
           element(:Cd, nil, "SEPA")
         ]),
-        element(:LclInstrm, nil, [
-          element(:Cd, nil, "CORE")
-        ]),
-        element(
-          :SeqTp,
-          nil,
-          ExSepa.PaymentInformationDebtor.get_sequenz_type_code(payment_information_debtor.sequence_type)
-        )
-        # SG: OPTIONAL! Type = CategoryPurpose1Choice
-        # element(:CtgyPurp, nil, [
-        # SG: Type = ExternalCategoryPurpose1Code
-        # element(:Cd, nil, ctgyPurpCd),
-        # SG: Type = Max35Text -> Length 1 .. 35
-        # element(:Prtry, nil, ctgyPurpPrtry)
-        # ])
+        if payment_information_debtor.instant_payment == true do
+          element(:LclInstrm, nil, [
+            element(:Cd, nil, "INST")
+          ])
+        end,
+        if payment_information_debtor.category_purpose != nil do
+          element(:CtgyPurp, nil, [
+            element(:Cd, nil, payment_information_debtor.category_purpose)
+          ])
+        end
       ]),
       element(:ReqdExctnDt, nil, payment_information_debtor.exec_date),
       element(:Dbtr, nil, [
@@ -154,40 +156,26 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
           end
         ])
       ]),
-      # SG: OPTIONAL! Type = PartyIdentification135 -> This data element may be present either at 'Payment Information' or at 'Credit Transfer Transaction Information' level.
-      # element(:UltmtCdtr, nil, [
-      # SG: Type = Max140Text  -> Length 1 .. 70 -> AT-E007 The Name of the Creditor Reference Party.
-      # element(:Nm, nil, ultmtcreditor_name)
-      # SG: OPTIONAL! Type = Party38Choice
-      # element(:Id, nil, [
-      # SG: xs:choice! Type = OrganisationIdentification29 -> Either ‘AnyBIC’, 'LEI' or one occurrence of ‘Other’ is allowed.
-      # initgPtyId = element(:OrgId, nil, initgPtyIdOrgId)
-      # SG: xs:choice! Type = PersonIdentification13 -> Either ‘Date and Place of Birth’ or one occurrence of ‘Other’ is allowed.
-      # initgPtyId = element(:PrvtId, nil, initgPtyIdPrvtId)
-      # ])
-      # ]),
-      element(:ChrgBr, nil, "SLEV"),
-      element(:CdtrSchmeId, nil, [
-        element(:Id, nil, [
-          element(:PrvtId, nil, [
-            element(:Othr, nil, [
-              element(:Id, nil, payment_information_debtor.debtor_id),
-              element(:SchmeNm, nil, [
-                element(:Prtry, nil, "SEPA")
-              ])
-            ])
-          ])
+      if payment_information_debtor.ultimate_debtor_name != nil do
+        element(:UltmtDbtr, nil, [
+          element(:Nm, nil, payment_information_debtor.ultimate_debtor_name)
         ])
-      ]),
-      to_xml_transaction_information(payment_information_debtor.credit_transfer_transaction_information)
+      end,
+      element(:ChrgBr, nil, "SLEV"),
+      to_xml_transaction_information(
+        payment_information_debtor.credit_transfer_transaction_information
+      )
     ])
   end
 
   @doc false
-  @spec to_xml_transaction_information([ExSepa.CreditTransferTransactionInformation.t()]) :: list()
+  @spec to_xml_transaction_information([ExSepa.CreditTransferTransactionInformation.t()]) ::
+          list()
   def to_xml_transaction_information([]), do: []
 
-  def to_xml_transaction_information([%ExSepa.CreditTransferTransactionInformation{} = first | rest]) do
+  def to_xml_transaction_information([
+        %ExSepa.CreditTransferTransactionInformation{} = first | rest
+      ]) do
     [do_to_xml_transaction_information(first) | to_xml_transaction_information(rest)]
   end
 
@@ -206,13 +194,16 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
           end
         )
       ]),
-      element(:InstdAmt, %{Ccy: "EUR"}, credit_transfer_transaction_information.amount),
-
-
-      if  credit_transfer_transaction_information.creditor_bic != nil do
-        element(:CdtrAgt, nil, credit_transfer_transaction_information.creditor_bic |> String.trim())
+      element(:Amt, nil, [
+        element(:InstdAmt, %{Ccy: "EUR"}, credit_transfer_transaction_information.amount)
+      ]),
+      if credit_transfer_transaction_information.creditor_bic != nil do
+        element(
+          :CdtrAgt,
+          nil,
+          credit_transfer_transaction_information.creditor_bic |> String.trim()
+        )
       end,
-
       element(:Cdtr, nil, [
         element(:Nm, nil, credit_transfer_transaction_information.creditor_name),
         if credit_transfer_transaction_information.creditor_address != nil do
@@ -224,6 +215,16 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
           element(:IBAN, nil, credit_transfer_transaction_information.creditor_iban)
         ])
       ]),
+      if credit_transfer_transaction_information.ultimate_creditor_name != nil do
+        element(:UltmtCdtr, nil, [
+          element(:Nm, nil, credit_transfer_transaction_information.ultimate_creditor_name)
+        ])
+      end,
+      if credit_transfer_transaction_information.purpose != nil do
+        element(:Purp, nil, [
+          element(:Cd, nil, credit_transfer_transaction_information.purpose)
+        ])
+      end,
       element(:RmtInf, nil, [
         element(:Ustrd, nil, credit_transfer_transaction_information.remittance_information)
       ])

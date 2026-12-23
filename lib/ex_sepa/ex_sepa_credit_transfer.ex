@@ -124,15 +124,16 @@ defmodule ExSepa.CreditTransfer do
     * `:ultimate_debtor_name` - OPTIONAL: The name of the ultimate debtor (maximum length of 70 characters).
     * `:batch_booking` - OPTIONAL: If present and contains ‘true’, batch booking is requested. If present and contains ‘false’, booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
     * `:instant_payment` - OPTIONAL: If present and contains ‘true’, instant payment is requested. If present and contains ‘false’, or if the element is not present, regular payment will be used.
+    * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
     * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL"). The default is 'one-off'.
     * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   """
   @spec add_payment_information_debtor(ExSepa.CreditTransfer.t(), %{
-          :debtor_iban => String.t(),
+          :payment_id => String.t(),
+          :exec_date => Date.t(),
           :debtor_id => String.t(),
           :debtor_name => String.t(),
-          :exec_date => Date.t(),
-          :payment_id => String.t(),
+          :debtor_iban => String.t(),
           optional(atom()) => any()
         }) :: ExSepa.CreditTransfer.t()
   def add_payment_information_debtor(
@@ -179,7 +180,6 @@ defmodule ExSepa.CreditTransfer do
     * `:creditor_iban` - The IBAN of the account of the Beneficiary.
     * `:creditor_bic` - OPTIONAL: The BIC of the account of the Beneficiary.
     * `:creditor_address` - OPTIONAL: The address of the Beneficiary. Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
-    * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
     * `:purpose` - OPTIONAL: Underlying reason for the payment transaction, as published in an external purpose code list. Usage: Purpose is used by the end-customers, that is initiating party, (ultimate) debtor, (ultimate) creditor to provide information concerning the nature of the payment. Purpose is a content element, which is not used for processing by any of the agents involved in the payment chain.
     * `:ultimate_creditor_name` - OPTIONAL: The Name of the ultimate party that owes an amount of money to the (ultimate) creditor.  (maximum length of 70 characters).
     * `:remittance_information` - OPTIONAL: The Remittance information sent by the Creditor to the Debtor in the Collection (maximum length of 140 characters).
@@ -212,7 +212,9 @@ defmodule ExSepa.CreditTransfer do
             message: "payment_id: #{payment_id} does not exists in payment information"
 
         _ ->
-          case ExSepa.CreditTransferTransactionInformation.new(credit_transfer_transaction_information) do
+          case ExSepa.CreditTransferTransactionInformation.new(
+                 credit_transfer_transaction_information
+               ) do
             {:ok, ok_credit_transfer_transaction_information} ->
               %__MODULE__{
                 initiation

@@ -24,8 +24,10 @@ defmodule ExSepa.PaymentInformationDebtor do
           ultimate_debtor_name: String.t(),
           batch_booking: boolean(),
           instant_payment: boolean(),
+          category_purpose: String.t(),
           sequence_type: sequence_type3_code_atom(),
-          credit_transfer_transaction_information: list(ExSepa.CreditTransferTransactionInformation.t()) | nil
+          credit_transfer_transaction_information:
+            list(ExSepa.CreditTransferTransactionInformation.t()) | nil
         }
 
   defstruct [
@@ -38,6 +40,7 @@ defmodule ExSepa.PaymentInformationDebtor do
     :ultimate_debtor_name,
     :batch_booking,
     :instant_payment,
+    :category_purpose,
     debtor_bic: "",
     sequence_type: :OneOff,
     credit_transfer_transaction_information: []
@@ -58,6 +61,7 @@ defmodule ExSepa.PaymentInformationDebtor do
   #   * `:ultimate_debtor_name` - OPTIONAL: The name of the ultimate debtor (maximum length of 70 characters).
   #   * `:batch_booking` - OPTIONAL: If present and contains ‘true’, batch booking is requested. If present and contains ‘false’, booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
   #   * `:instant_payment` - OPTIONAL: If present and contains ‘true’, instant payment is requested. If present and contains ‘false’, or if the element is not present, regular payment will be used.
+  #   * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
   #   * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL").
   #   * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   # """
@@ -97,8 +101,10 @@ defmodule ExSepa.PaymentInformationDebtor do
          ultimate_debtor_name: optional_data.ultimate_debtor_name,
          batch_booking: optional_data.batch_booking,
          instant_payment: optional_data.instant_payment,
+         category_purpose: optional_data.category_purpose,
          sequence_type: optional_data.sequence_type,
-         credit_transfer_transaction_information: optional_data.credit_transfer_transaction_information,
+         credit_transfer_transaction_information:
+           optional_data.credit_transfer_transaction_information,
          debtor_address: optional_data.debtor_address
        }}
     end
@@ -143,9 +149,11 @@ defmodule ExSepa.PaymentInformationDebtor do
     with {:ok, debtor_bic} <- get_debtor_bic(payment_information_debtor),
          {:ok, ultimate_debtor_name} <- get_ultimate_debtor_name(payment_information_debtor),
          {:ok, batch_booking} <- get_batch_booking(payment_information_debtor),
-          {:ok, instant_payment} <- get_instant_payment(payment_information_debtor),
+         {:ok, instant_payment} <- get_instant_payment(payment_information_debtor),
+         {:ok, category_purpose} <- get_category_purpose(payment_information_debtor),
          {:ok, sequence_type} <- get_sequence_type(payment_information_debtor),
-         {:ok, credit_transfer_transaction_information} <- get_credit_transfer_transaction_information(payment_information_debtor),
+         {:ok, credit_transfer_transaction_information} <-
+           get_credit_transfer_transaction_information(payment_information_debtor),
          {:ok, debtor_address} <-
            ExSepa.Address.get_address(payment_information_debtor, :debtor_address),
          :ok <- Validation.bic(debtor_bic) do
@@ -155,6 +163,7 @@ defmodule ExSepa.PaymentInformationDebtor do
          ultimate_debtor_name: ultimate_debtor_name,
          batch_booking: batch_booking,
          instant_payment: instant_payment,
+         category_purpose: category_purpose,
          sequence_type: sequence_type,
          credit_transfer_transaction_information: credit_transfer_transaction_information,
          debtor_address: debtor_address
@@ -181,7 +190,23 @@ defmodule ExSepa.PaymentInformationDebtor do
         {:ok, ultimate_debtor_name}
 
       {:ok, ultimate_debtor_name} ->
-        Validation.text([{:ultimate_debtor_name, ultimate_debtor_name}], "Parameters must be strings.")
+        Validation.text(
+          [{:ultimate_debtor_name, ultimate_debtor_name}],
+          "Parameters must be strings."
+        )
+
+      :error ->
+        {:ok, ""}
+    end
+  end
+
+  defp get_category_purpose(payment_information_debtor) do
+    case Map.fetch(payment_information_debtor, :category_purpose) do
+      {:ok, category_purpose} when is_binary(category_purpose) ->
+        {:ok, category_purpose}
+
+      {:ok, category_purpose} ->
+        Validation.text([{:category_purpose, category_purpose}], "Parameter must be string.")
 
       :error ->
         {:ok, ""}
@@ -230,7 +255,8 @@ defmodule ExSepa.PaymentInformationDebtor do
 
   defp get_credit_transfer_transaction_information(payment_information_debtor) do
     case Map.fetch(payment_information_debtor, :credit_transfer_transaction_information) do
-      {:ok, credit_transfer_transaction_information} when is_list(credit_transfer_transaction_information) ->
+      {:ok, credit_transfer_transaction_information}
+      when is_list(credit_transfer_transaction_information) ->
         {:ok, credit_transfer_transaction_information}
 
       :error ->

@@ -219,4 +219,36 @@ defmodule ExSepa do
     )
     |> ExSepa.DirectDebit.to_xml()
   end
+
+  @doc false
+  def credit_transfer_example_one do
+    # With creditor address
+    credit_transfer =
+      ExSepa.CreditTransfer.new(%{
+        msg_id: "Msg-ID-SCT-001",
+        initiating_party_name: "Initiating Party"
+      })
+
+    credit_transfer
+    |> ExSepa.CreditTransfer.add_payment_information_debtor(%{
+      payment_id: "Payment-ID-SCT-0001",
+      exec_date: Date.utc_today() |> Date.add(5),
+      debtor_id: "DE00ZZZ00099999999",
+      debtor_name: "Max Sendermann",
+      debtor_iban: "DE87200500001234567890"
+    })
+    |> ExSepa.CreditTransfer.add_credit_transfer_transaction_information(
+      "Payment-ID-SCT-0001",
+      %{
+        end_to_end_id: "EndToEndId-SCT-0001",
+        amount: 175.30,
+        creditor_name: "Elke Empfaengerin",
+        creditor_iban: "AD6510434606G73BA76MI9TE",
+        creditor_bic: "CASBADADXXX",
+        creditor_address: %{town_name: "Dortmund", country: "DE"},
+        remittance_information: "Invoice Example SCT 0001"
+      }
+    )
+    |> ExSepa.CreditTransfer.to_xml()
+  end
 end
