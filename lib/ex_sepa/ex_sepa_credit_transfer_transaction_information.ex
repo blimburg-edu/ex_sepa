@@ -172,7 +172,7 @@ defmodule ExSepa.CreditTransferTransactionInformation do
         Validation.text([{:purpose, purpose}], "Parameter must be string.")
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 
@@ -188,7 +188,7 @@ defmodule ExSepa.CreditTransferTransactionInformation do
         )
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 

@@ -108,9 +108,7 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
        when is_integer(number_of_transactions) and is_float(control_sum) do
     element(:PmtInf, nil, [
       element(:PmtInfId, nil, payment_information_debtor.payment_id),
-      element(:PmtMtd, nil, "DD"),
-      # SG: OPTIONAL! TYPE = BatchBookingIndicator -> If present and contains "true", batch booking is requested. If present and contains "false", booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
-      # element(:BtchBookg, nil, btchBookg)
+      element(:PmtMtd, nil, "TRF"),
       if payment_information_debtor.batch_booking != nil do
         element(:BtchBookg, nil, payment_information_debtor.batch_booking)
       end,
@@ -131,7 +129,9 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
           ])
         end
       ]),
-      element(:ReqdExctnDt, nil, payment_information_debtor.exec_date),
+      element(:ReqdExctnDt, nil, [
+        element(:Dt, nil, payment_information_debtor.exec_date)
+      ]),
       element(:Dbtr, nil, [
         element(:Nm, nil, payment_information_debtor.debtor_name),
         if payment_information_debtor.debtor_address != nil do
@@ -198,11 +198,15 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
         element(:InstdAmt, %{Ccy: "EUR"}, credit_transfer_transaction_information.amount)
       ]),
       if credit_transfer_transaction_information.creditor_bic != nil do
-        element(
-          :CdtrAgt,
-          nil,
-          credit_transfer_transaction_information.creditor_bic |> String.trim()
-        )
+        element(:CdtrAgt, nil, [
+          element(:FinInstnId, nil, [
+            element(
+              :BICFI,
+              nil,
+              credit_transfer_transaction_information.creditor_bic |> String.trim()
+            )
+          ])
+        ])
       end,
       element(:Cdtr, nil, [
         element(:Nm, nil, credit_transfer_transaction_information.creditor_name),

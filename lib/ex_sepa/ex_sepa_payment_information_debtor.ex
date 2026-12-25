@@ -196,7 +196,7 @@ defmodule ExSepa.PaymentInformationDebtor do
         )
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 
@@ -209,7 +209,7 @@ defmodule ExSepa.PaymentInformationDebtor do
         Validation.text([{:category_purpose, category_purpose}], "Parameter must be string.")
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 
@@ -222,7 +222,7 @@ defmodule ExSepa.PaymentInformationDebtor do
         {:error, "Parameter batch_booking must be a boolean"}
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 
@@ -235,7 +235,7 @@ defmodule ExSepa.PaymentInformationDebtor do
         {:error, "Parameter instant_payment must be a boolean"}
 
       :error ->
-        {:ok, ""}
+        {:ok, nil}
     end
   end
 
