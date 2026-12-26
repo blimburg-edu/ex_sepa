@@ -6,82 +6,89 @@ defmodule ExSepa.CreditTransfer do
 
   ## Example 1
 
-      # 1) Create a new direct debit initiation message.
-      direct_debit = ExSepa.DirectDebit.new(
+      # 1) Create a new credit transfer initiation message.
+      credit_transfer = ExSepa.CreditTransfer.new(
         %{msg_id: "Msg-ID-001",
         initiating_party_name: "Initiating Party"})
 
       # 2) Add at least one payment information.
-      direct_debit =
-        ExSepa.DirectDebit.add_payment_information_debtor(
-          direct_debit,
+      credit_transfer =
+        ExSepa.CreditTransfer.add_payment_information_debtor(
+          credit_transfer,
           %{payment_id: "Payment-ID-0001",
-          due_date: Date.utc_today() |> Date.add(5),
-          creditor_id: "DE00ZZZ00099999999",
-          creditor_name: "Creditor Name",
-          creditor_iban: "DE87200500001234567890"})
+          exec_date: Date.utc_today() |> Date.add(5),
+          debtor_id: "DE00ZZZ00099999999",
+          debtor_name: "John Doe",
+          debtor_iban: "DE87200500001234567890"})
 
       # 3) Add at least one transaction information to each payment information.
-      direct_debit =
-        ExSepa.DirectDebit.add_credit_transfer_transaction_information(
-          direct_debit,
+      credit_transfer =
+        ExSepa.CreditTransfer.add_credit_transfer_transaction_information(
+          credit_transfer,
           "Payment-ID-0001",
           %{end_to_end_id: "EndToEndId-0001",
-            amount: 100.01,
-            mandate_id: "Mandate-Id-01",
-            mandate_signing_date: ~D[2021-01-21],
-            debtor_name: "Debtor Name",
-            debtor_iban: "DE88100900001234567892",
-            remittance_information: "Invoice Example 0001"})
+            amount: 175.30,
+            creditor_name: "Harriet Vance",
+            creditor_iban: "AD6510434606G73BA76MI9TE",
+            remittance_information: "Invoice Example SCT 0001"})
 
       # 4) Receive the SEPA compliant XML message as a string.
-      ExSepa.DirectDebit.to_xml(direct_debit)
+      ExSepa.CreditTransfer.to_xml(credit_transfer)
 
   ## Example 2
 
       # Use the pipe operator
-      ExSepa.DirectDebit.new(%{msg_id: "Msg-ID-002",
-        initiating_party_name: "Initiating Party"})
-        |> ExSepa.DirectDebit.add_payment_information_debtor(
-          %{payment_id: "Payment-ID-0002",
-            due_date: Date.utc_today() |> Date.add(5),
-            creditor_id: "DE00ZZZ00099999999",
-            creditor_name: "Creditor Name",
-            creditor_iban: "DE87200500001234567890"})
-        |> ExSepa.DirectDebit.add_credit_transfer_transaction_information(
-          "Payment-ID-0002",
-          %{end_to_end_id: "EndToEndId-0002",
-            amount: 100.01,
-            mandate_id: "Mandate-Id-02",
-            mandate_signing_date: ~D[2022-02-22],
-            debtor_name: "Debtor Name",
-            debtor_iban: "NL62PXVC6402395035",
-            remittance_information: "Invoice Example 0002"})
-        |> ExSepa.DirectDebit.to_xml()
+        ExSepa.CreditTransfer.new(%{
+          msg_id: "Msg-ID-SCT-002",
+          initiating_party_name: "Initiating Party"
+        })
+        |> ExSepa.CreditTransfer.add_payment_information_debtor(%{
+          payment_id: "Payment-ID-SCT-0002",
+          exec_date: Date.utc_today() |> Date.add(5),
+          debtor_id: "DE00ZZZ00099999999",
+          debtor_name: "John Doe",
+          debtor_iban: "DE87200500001234567890"
+        })
+        |> ExSepa.CreditTransfer.add_credit_transfer_transaction_information(
+          "Payment-ID-SCT-0002",
+          %{
+            end_to_end_id: "EndToEndId-SCT-0002",
+            amount: 175.30,
+            creditor_name: "Harriet Vance",
+            creditor_iban: "AD6510434606G73BA76MI9TE",
+            remittance_information: "Invoice Example SCT 0002"
+          }
+        )
+        |> ExSepa.CreditTransfer.to_xml()
 
   ## Example 3
 
-      # With debtor address
-      ExSepa.DirectDebit.new(%{msg_id: "Msg-ID-003",
-        initiating_party_name: "Initiating Party"})
-        |> ExSepa.DirectDebit.add_payment_information_debtor(
-          %{payment_id: "Payment-ID-0003",
-            due_date: Date.utc_today() |> Date.add(5),
-            creditor_id: "DE00ZZZ00099999999",
-            creditor_name: "Creditor Name",
-            creditor_iban: "DE87200500001234567890"})
-        |> ExSepa.DirectDebit.add_credit_transfer_transaction_information(
-          "Payment-ID-0003",
-          %{end_to_end_id: "EndToEndId-0003",
-            amount: 100.01,
-            mandate_id: "Mandate-Id-03",
-            mandate_signing_date: ~D[2023-03-23],
-            debtor_name: "Debtor Name",
-            debtor_iban: "AD6510434606G73BA76MI9TE",
-            debtor_bic: "CASBADADXXX",
-            debtor_address: %{town_name: "Andorra la Vella", country: "AD"},
-            remittance_information: "Invoice Example 0003"})
-        |> ExSepa.DirectDebit.to_xml()
+      # With creditor address
+        ExSepa.CreditTransfer.new(%{
+          msg_id: "Msg-ID-SCT-003",
+          initiating_party_name: "Initiating Party"
+        })
+        |> ExSepa.CreditTransfer.add_payment_information_debtor(%{
+          payment_id: "Payment-ID-SCT-0003",
+          exec_date: Date.utc_today() |> Date.add(5),
+          debtor_id: "DE00ZZZ00099999999",
+          debtor_name: "John Doe",
+          debtor_iban: "DE87200500001234567890"
+        })
+        |> ExSepa.CreditTransfer.add_credit_transfer_transaction_information(
+          "Payment-ID-SCT-0003",
+          %{
+            end_to_end_id: "EndToEndId-SCT-0003",
+            amount: 175.30,
+            creditor_name: "Winifred Dale",
+            creditor_iban: "AD6510434606G73BA76MI9TE",
+            creditor_bic: "CASBADADXXX",
+            creditor_address: %{town_name: "Dortmund", country: "DE"},
+            remittance_information: "Invoice Example SCT 0003"
+          }
+        )
+        |> ExSepa.CreditTransfer.to_xml()
+
   """
 
   @enforce_keys [:group_header]
