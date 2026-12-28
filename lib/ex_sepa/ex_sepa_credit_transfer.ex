@@ -17,7 +17,6 @@ defmodule ExSepa.CreditTransfer do
           credit_transfer,
           %{payment_id: "Payment-ID-0001",
           exec_date: Date.utc_today() |> Date.add(5),
-          debtor_id: "DE00ZZZ00099999999",
           debtor_name: "John Doe",
           debtor_iban: "DE87200500001234567890"})
 
@@ -45,7 +44,6 @@ defmodule ExSepa.CreditTransfer do
         |> ExSepa.CreditTransfer.add_payment_information_debtor(%{
           payment_id: "Payment-ID-SCT-0002",
           exec_date: Date.utc_today() |> Date.add(5),
-          debtor_id: "DE00ZZZ00099999999",
           debtor_name: "John Doe",
           debtor_iban: "DE87200500001234567890"
         })
@@ -71,7 +69,6 @@ defmodule ExSepa.CreditTransfer do
         |> ExSepa.CreditTransfer.add_payment_information_debtor(%{
           payment_id: "Payment-ID-SCT-0003",
           exec_date: Date.utc_today() |> Date.add(5),
-          debtor_id: "DE00ZZZ00099999999",
           debtor_name: "John Doe",
           debtor_iban: "DE87200500001234567890"
         })
@@ -124,7 +121,6 @@ defmodule ExSepa.CreditTransfer do
 
     * `:payment_id` - Unique identification, as assigned by a sending party, to unambiguously identify the payment information group within the message. (maximum length of 35 characters).
     * `:exec_date` - Requested Execution Date. Date at which the initiating party requests the clearing agent to process the payment. (ISODate).
-    * `:debtor_id` - Unique and unambiguous identification of a party (maximum length of 35 characters).
     * `:debtor_name` - The Name of the debtor (maximum length of 70 characters).
     * `:debtor_iban` - The account number (IBAN) of the debtor.
     * `:debtor_bic` - OPTIONAL: BIC code of the debtor PSP.
@@ -132,13 +128,11 @@ defmodule ExSepa.CreditTransfer do
     * `:batch_booking` - OPTIONAL: If present and contains ‘true’, batch booking is requested. If present and contains ‘false’, booking per transaction is requested. If element is not present, pre-agreed customer-to-PSP conditions apply.
     * `:instant_payment` - OPTIONAL: If present and contains ‘true’, instant payment is requested. If present and contains ‘false’, or if the element is not present, regular payment will be used.
     * `:category_purpose` - OPTIONAL: Category purpose, as published in an external category purpose code list. Specifies the high level purpose of the instruction based on a set of pre-defined categories.
-    * `:sequence_type` - OPTIONAL: Identifies the direct debit sequence, such as one-off, first, recurrent or final ("OOFF", "FRST", "RCUR" or "FNAL"). The default is 'one-off'.
     * `:debtor_address` - OPTIONAL: Structured address. At least `:town_name` and `:country` must be used. More details in `ExSepa.Address`.
   """
   @spec add_payment_information_debtor(ExSepa.CreditTransfer.t(), %{
           :payment_id => String.t(),
           :exec_date => Date.t(),
-          :debtor_id => String.t(),
           :debtor_name => String.t(),
           :debtor_iban => String.t(),
           optional(atom()) => any()
