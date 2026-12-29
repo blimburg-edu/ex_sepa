@@ -289,22 +289,31 @@ defmodule ExSepa.Validation do
 
   @spec category_purpose(String.t()) :: :ok | {:error, String.t()}
   def category_purpose(cat_purpose) do
-    if cat_purpose == "" do
-      :ok
-    else
-      if String.length(cat_purpose) > 4 do
-        if String.length(cat_purpose) <= 35 do
-          :ok
-        else
-          {:error,
-           "Given category purpose is not a valid code and too long for a proprietary value."}
-        end
+    if String.length(cat_purpose) > 4 do
+      if String.length(cat_purpose) <= 35 do
+        :ok
       else
-        if Enum.member?(ExSepa.get_category_purpose_codes(), cat_purpose) do
-          :ok
-        else
-          {:error, "Given category purpose is not a valid code."}
-        end
+        {:error,
+         "Given category purpose is not a valid code and too long for a proprietary value."}
+      end
+    else
+      if Enum.member?(ExSepa.get_category_purpose_codes(), cat_purpose) do
+        :ok
+      else
+        {:error, "Given category purpose is not a valid code."}
+      end
+    end
+  end
+
+  @spec purpose(String.t()) :: :ok | {:error, String.t()}
+  def purpose(payment_purpose) do
+    if String.length(payment_purpose) > 4 do
+      {:error, "Given purpose is too long and not a valid code."}
+    else
+      if Enum.member?(ExSepa.get_purpose_codes(), payment_purpose) do
+        :ok
+      else
+        {:error, "Given purpose is not a valid code."}
       end
     end
   end

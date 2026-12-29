@@ -165,11 +165,15 @@ defmodule ExSepa.CreditTransferTransactionInformation do
 
   defp get_purpose(credit_transfer_transaction_information) do
     case Map.fetch(credit_transfer_transaction_information, :purpose) do
-      {:ok, purpose} when is_binary(purpose) ->
-        {:ok, purpose}
-
       {:ok, purpose} ->
-        Validation.text([{:purpose, purpose}], "Parameter must be string.")
+        with :ok <-
+               Validation.text(
+                 [{:purpose, purpose}],
+                 "Parameters must be strings."
+               ),
+             :ok <- Validation.purpose(purpose) do
+          {:ok, purpose}
+        end
 
       :error ->
         {:ok, nil}
