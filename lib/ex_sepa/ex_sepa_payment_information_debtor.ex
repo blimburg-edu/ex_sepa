@@ -183,12 +183,15 @@ defmodule ExSepa.PaymentInformationDebtor do
 
   defp get_category_purpose(payment_information_debtor) do
     case Map.fetch(payment_information_debtor, :category_purpose) do
-      {:ok, category_purpose}
-      when is_binary(category_purpose) ->
-        {:ok, category_purpose}
-
       {:ok, category_purpose} ->
-        Validation.text([{:category_purpose, category_purpose}], "Parameter must be string.")
+        with :ok <-
+               Validation.text(
+                 [{:category_purpose, category_purpose}],
+                 "Parameters must be strings."
+               ),
+             :ok <- Validation.category_purpose(category_purpose) do
+          {:ok, category_purpose}
+        end
 
       :error ->
         {:ok, nil}

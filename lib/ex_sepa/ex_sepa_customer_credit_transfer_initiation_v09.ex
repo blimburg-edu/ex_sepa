@@ -125,7 +125,11 @@ defmodule ExSepa.CustomerCreditTransferInitiationV09 do
         end,
         if payment_information_debtor.category_purpose != nil do
           element(:CtgyPurp, nil, [
-            element(:Cd, nil, payment_information_debtor.category_purpose)
+            if String.length(payment_information_debtor.category_purpose) > 4 do
+              element(:Prtry, nil, payment_information_debtor.category_purpose)
+            else
+              element(:Cd, nil, payment_information_debtor.category_purpose)
+            end
           ])
         end
       ]),

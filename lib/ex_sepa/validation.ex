@@ -61,9 +61,9 @@ defmodule ExSepa.Validation do
 
   @spec text(keyword(binary())) :: :ok | {:error, String.t()}
   def text(text_tuple_list, pre_error_text \\ "") do
-    case do_text(text_tuple_list, pre_error_text) do
+    case do_text(text_tuple_list, "") do
       "" -> :ok
-      e -> {:error, e}
+      e -> {:error, pre_error_text <> e}
     end
   end
 
@@ -282,6 +282,28 @@ defmodule ExSepa.Validation do
 
           true ->
             :ok
+        end
+      end
+    end
+  end
+
+  @spec category_purpose(String.t()) :: :ok | {:error, String.t()}
+  def category_purpose(cat_purpose) do
+    if cat_purpose == "" do
+      :ok
+    else
+      if String.length(cat_purpose) > 4 do
+        if String.length(cat_purpose) <= 35 do
+          :ok
+        else
+          {:error,
+           "Given category purpose is not a valid code and too long for a proprietary value."}
+        end
+      else
+        if Enum.member?(ExSepa.get_category_purpose_codes(), cat_purpose) do
+          :ok
+        else
+          {:error, "Given category purpose is not a valid code."}
         end
       end
     end
