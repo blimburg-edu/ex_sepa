@@ -136,5 +136,21 @@ defmodule ExSepaGroupHeaderTest do
                {:error,
                 "initiating_party_name: These characters are not part of the pattern test: é"}
     end
+
+    test "error: empty MsgId String" do
+      assert ExSepa.GroupHeader.new(%{
+               msg_id: "",
+               initiating_party_name: "Sport Club"
+             }) ==
+               {:error, "msg_id: Minimum length of 1 characters"}
+    end
+
+    test "error: empty initiating_party_name string" do
+      assert ExSepa.GroupHeader.new(%{
+               msg_id: "MSG-ID-0001",
+               initiating_party_name: ""
+             }) ==
+               {:error, "initiating_party_name: Minimum length of 1 characters"}
+    end
   end
 end
